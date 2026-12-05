@@ -1,3 +1,5 @@
+-- ATENCIÓN: este script BORRA y vuelve a crear la base de datos.
+SET NAMES utf8mb4;
 DROP DATABASE IF EXISTS reservas_academicas;
 CREATE DATABASE reservas_academicas
     CHARACTER SET utf8mb4
@@ -37,6 +39,8 @@ CREATE TABLE espacio (
         NOT NULL DEFAULT 'LABORATORIO',
     capacidad INT NOT NULL DEFAULT 1,
     descripcion VARCHAR(255),
+    equipamiento VARCHAR(500),
+    imagen VARCHAR(500),
     estado ENUM('DISPONIBLE', 'MANTENIMIENTO', 'INACTIVO')
         NOT NULL DEFAULT 'DISPONIBLE',
 
@@ -104,19 +108,36 @@ VALUES
     ('Sede Secundaria', 'Dirección de prueba');
 
 INSERT INTO espacio (
-    id_sede, nombre, tipo, capacidad, descripcion
+    id_sede, nombre, tipo, capacidad, descripcion,
+    equipamiento, imagen, estado
 )
 VALUES
     (1, 'Laboratorio 101', 'LABORATORIO', 30,
-     'Laboratorio de cómputo'),
+     'Laboratorio de cómputo',
+     '30 PCs, Proyector, Pizarra interactiva, Wi-Fi',
+     'https://images.unsplash.com/photo-1562774053-701939374585?w=800&auto=format&fit=crop&q=80', 'DISPONIBLE'),
     (1, 'Aula 201', 'AULA', 40,
-     'Espacio para clases'),
+     'Espacio para clases',
+     'Mesas colaborativas, Sistema de sonido, Pantalla táctil',
+     'https://images.unsplash.com/photo-1580582932707-520aed937b7b?w=800&auto=format&fit=crop&q=80', 'DISPONIBLE'),
     (2, 'Laboratorio 202', 'LABORATORIO', 25,
-     'Laboratorio de práctica');
+     'Laboratorio de práctica de redes',
+     'Racks de red, Herramientas de crimpado, Servidores Linux',
+     'https://images.unsplash.com/photo-1558494949-ef010cbdcc31?w=800&auto=format&fit=crop&q=80', 'DISPONIBLE'),
+    (1, 'Laboratorio 105', 'LABORATORIO', 20,
+     'Laboratorio de robótica y sistemas embebidos',
+     'Estaciones de soldadura, Osciloscopios, Kits Arduino',
+     'https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=800&auto=format&fit=crop&q=80', 'DISPONIBLE'),
+    (2, 'Laboratorio 303', 'LABORATORIO', 28,
+     'Laboratorio multimedia y diseño',
+     'Estaciones de diseño, Tabletas gráficas',
+     'https://images.unsplash.com/photo-1531403009284-440f080d1e12?w=800&auto=format&fit=crop&q=80', 'MANTENIMIENTO');
 
 INSERT INTO horario (hora_inicio, hora_fin)
 VALUES
     ('08:00:00', '10:00:00'),
     ('10:00:00', '12:00:00'),
-    ('14:00:00', '16:00:00');
-
+    ('12:00:00', '14:00:00'),
+    ('14:00:00', '16:00:00'),
+    ('16:00:00', '18:00:00'),
+    ('18:00:00', '20:00:00');

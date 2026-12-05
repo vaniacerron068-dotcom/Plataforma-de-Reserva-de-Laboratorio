@@ -34,7 +34,11 @@ jobs:
         run: npm ci
         working-directory: frontend
 
+      # GitHub Pages solo sirve archivos: define la variable de repositorio
+      # API_URL con la dirección pública del backend (por ejemplo, en Azure).
       - name: Construir frontend para GitHub Pages
+        env:
+          VITE_API_URL: ${{ vars.API_URL }}
         run: npm run build -- --base=/${{ github.event.repository.name }}/
         working-directory: frontend
 

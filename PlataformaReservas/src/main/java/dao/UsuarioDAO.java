@@ -119,4 +119,54 @@ public class UsuarioDAO {
 
         return null;
     }
+
+    /** Devuelve el usuario activo (sin la clave) o null. */
+    public Usuario buscarActivoPorId(long id) throws SQLException {
+
+        String sql = """
+            SELECT id_usuario, nombres, apellidos, correo, rol, estado
+            FROM usuario
+            WHERE id_usuario = ?
+              AND estado = 'ACTIVO'
+            """;
+
+        try (Connection con = Conexion.conectar();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+
+            ps.setLong(1, id);
+
+            try (ResultSet rs = ps.executeQuery()) {
+                if (!rs.next()) {
+                    return null;
+                }
+                Usuario u = new Usuario();
+                u.setIdUsuario(rs.getLong("id_usuario"));
+                u.setNombres(rs.getString("nombres"));
+                u.setApellidos(rs.getString("apellidos"));
+                u.setCorreo(rs.getString("correo"));
+                u.setRol(rs.getString("rol"));
+                u.setEstado(rs.getString("estado"));
+                return u;
+            }
+        }
+    }
+
+    public void crearAdministrador(String correo, String clave)
+            throws SQLException {
+
+        String sql = """
+            INSERT INTO usuario
+                (nombres, apellidos, correo, clave, rol, estado)
+            VALUES ('Administrador', 'General', ?, ?,
+                    'ADMINISTRADOR', 'ACTIVO')
+            """;
+
+        try (Connection con = Conexion.conectar();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+
+            ps.setString(1, correo);
+            ps.setString(2, BCrypt.hashpw(clave, BCrypt.gensalt(12)));
+            ps.executeUpdate();
+        }
+    }
 }

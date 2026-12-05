@@ -19,3 +19,10 @@ npm run dev
 ```
 
 Abre `http://localhost:5173` en tu navegador.
+
+---
+
+## Backend, Docker y Azure
+
+Consulta [DESPLIEGUE.md](DESPLIEGUE.md). Arranque rápido: `cp .env.example .env`,
+edita las claves y ejecuta `docker compose up -d --build`.

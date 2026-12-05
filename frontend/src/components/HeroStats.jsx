@@ -10,9 +10,8 @@ import {
   Search 
 } from 'lucide-react';
 
-export default function HeroStats({ espacios, reservas, sedes, onExplorarClick }) {
+export default function HeroStats({ espacios, confirmadas, sedes, onExplorarClick }) {
   const espaciosDisponibles = espacios.filter(e => e.estado === 'DISPONIBLE').length;
-  const reservasConfirmadas = reservas.filter(r => r.estado === 'CONFIRMADA').length;
   const aforoTotal = espacios.reduce((acc, curr) => acc + (curr.capacidad || 0), 0);
 
   return (
@@ -55,7 +54,7 @@ export default function HeroStats({ espacios, reservas, sedes, onExplorarClick }
             <CalendarCheck size={24} />
           </div>
           <div className="kpi-data">
-            <div className="kpi-value">{reservasConfirmadas}</div>
+            <div className="kpi-value">{confirmadas}</div>
             <div className="kpi-label">Reservas Confirmadas</div>
           </div>
         </div>

@@ -11,14 +11,7 @@ import {
   Sparkles,
   ArrowRight
 } from 'lucide-react';
-
-// =============================================================================
-// ReservaModal.jsx — SOLO VISUAL (sin lógica de backend)
-// =============================================================================
-// El formulario se renderiza completo visualmente con todos sus pasos.
-// Al confirmar, genera una reserva de demo visual (sin persistencia).
-// La lógica real de creación de reservas la implementará el backend.
-// =============================================================================
+import { api } from '../services/api';
 
 export default function ReservaModal({ 
   espacio, 
@@ -34,6 +27,18 @@ export default function ReservaModal({
   const [motivo, setMotivo] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [ocupados, setOcupados] = useState([]);
+
+  const idEspacio = espacio?.idEspacio;
+  useEffect(() => {
+    if (!isOpen || !idEspacio || !fecha) return undefined;
+    let vigente = true;
+    setOcupados([]);
+    api.disponibilidad(idEspacio, fecha)
+      .then((d) => { if (vigente) setOcupados(d.ocupados); })
+      .catch((err) => { if (vigente) setError(err.message); });
+    return () => { vigente = false; };
+  }, [isOpen, idEspacio, fecha]);
 
   // Inicializar fecha por defecto
   useEffect(() => {
@@ -53,10 +58,16 @@ export default function ReservaModal({
 
   const sede = sedes.find(s => s.idSede === espacio.idSede);
 
-  // Todos los horarios se muestran como disponibles (visual only)
+  const ahora = new Date();
+  const dos = (n) => String(n).padStart(2, '0');
+  // Fecha local (toISOString usa UTC y de noche en Perú ya es "mañana")
+  const fechaMinima = `${ahora.getFullYear()}-${dos(ahora.getMonth() + 1)}-${dos(ahora.getDate())}`;
+  const horaActual = `${dos(ahora.getHours())}:${dos(ahora.getMinutes())}`;
+
   const disponibilidadHorarios = horarios.map((h) => ({
     ...h,
-    disponible: true  // Sin verificación real — el backend lo implementará
+    disponible: !ocupados.includes(h.idHorario)
+      && !(fecha === fechaMinima && h.horaInicio <= horaActual)
   }));
 
   const sugerenciasMotivo = [
@@ -67,11 +78,10 @@ export default function ReservaModal({
     "Estudio y trabajo colaborativo grupal"
   ];
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
 
-    // Validaciones visuales básicas (solo UI, sin lógica de negocio)
     if (!fecha) {
       setError('Selecciona una fecha válida.');
       return;
@@ -85,36 +95,21 @@ export default function ReservaModal({
       return;
     }
 
-    // Generar reserva de demo visual (sin persistencia)
     setLoading(true);
-    const horario = horarios.find(h => h.idHorario === Number(idHorario));
-    const codigoVerificacion = `LAB-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`;
-
-    const reservaDemo = {
-      idReserva: Date.now(),
-      idUsuario: usuarioActual?.idUsuario,
-      usuarioNombre: `${usuarioActual?.nombres} ${usuarioActual?.apellidos}`,
-      idEspacio: espacio.idEspacio,
-      espacioNombre: espacio.nombre,
-      idSede: espacio.idSede,
-      sedeNombre: sede ? sede.nombre : 'Sede Principal',
-      idHorario: Number(idHorario),
-      horarioEtiqueta: horario ? horario.etiqueta : 'Horario asignado',
-      fecha,
-      motivo: motivo.trim(),
-      estado: 'CONFIRMADA',
-      codigoVerificacion,
-      fechaRegistro: new Date().toISOString()
-    };
-
-    // Simular un breve delay visual
-    setTimeout(() => {
+    try {
+      const reserva = await api.crearReserva({
+        idEspacio: espacio.idEspacio,
+        idHorario: Number(idHorario),
+        fecha,
+        motivo: motivo.trim()
+      });
+      onReservaExitosa(reserva);
+    } catch (err) {
+      setError(err.message);
+    } finally {
       setLoading(false);
-      onReservaExitosa(reservaDemo);
-    }, 400);
+    }
   };
-
-  const fechaMinima = new Date().toISOString().split('T')[0];
 
   return (
     <div className="modal-backdrop-blur" onClick={onClose}>
@@ -187,7 +182,7 @@ export default function ReservaModal({
                       {h.disponible ? (
                         <span className="badge-free">Disponible</span>
                       ) : (
-                        <span className="badge-busy">Ocupado</span>
+                        <span className="badge-busy">No disponible</span>
                       )}
                     </div>
                   </button>
@@ -204,6 +199,7 @@ export default function ReservaModal({
             </label>
             <textarea 
               rows={3}
+              maxLength={255}
               placeholder="Indica el curso, proyecto o actividad que se desarrollará en el espacio..."
               value={motivo}
               onChange={(e) => setMotivo(e.target.value)}

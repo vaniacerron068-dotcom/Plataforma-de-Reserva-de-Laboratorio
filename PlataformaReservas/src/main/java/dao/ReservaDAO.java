@@ -104,6 +104,14 @@ public class ReservaDAO {
                     }
                 }
 
+                // No permitir un bloque de hoy que ya comenzó.
+                if (reserva.getFecha().equals(java.time.LocalDate.now())
+                        && !horaInicio.toLocalTime().isAfter(
+                            java.time.LocalTime.now())) {
+                    con.rollback();
+                    return false;
+                }
+
                 // Detectar intervalos que se superponen.
                 try (PreparedStatement ps =
                         con.prepareStatement(sqlConflicto)) {

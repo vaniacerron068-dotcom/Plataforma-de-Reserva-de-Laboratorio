@@ -43,7 +43,7 @@ export default function ComprobanteModal({ reserva, isOpen, onClose }) {
           <div className="ticket-status-row">
             <div className="ticket-badge-ok">
               <CheckCircle2 size={16} />
-              <span>RESERVA CONFIRMADA</span>
+              <span>RESERVA {reserva.estado}</span>
             </div>
             <div className="ticket-code-label">
               Código de Verificación: <strong>{reserva.codigoVerificacion}</strong>

@@ -8,19 +8,9 @@ import {
   User, 
   AlertCircle, 
   CheckCircle2, 
-  GraduationCap, 
-  ShieldCheck,
   Building2
 } from 'lucide-react';
-import { USUARIOS_INICIALES } from '../data/initialData';
-
-// =============================================================================
-// AuthModal.jsx — SOLO VISUAL (sin lógica de backend)
-// =============================================================================
-// El formulario se renderiza completo visualmente.
-// Los accesos rápidos de demo funcionan con datos estáticos de initialData.
-// Login/Registro real está pendiente de implementación por el backend.
-// =============================================================================
+import { api, guardarToken } from '../services/api';
 
 export default function AuthModal({ isOpen, onClose, onAuthExitosa }) {
   const [esRegistro, setEsRegistro] = useState(false);
@@ -28,25 +18,31 @@ export default function AuthModal({ isOpen, onClose, onAuthExitosa }) {
   const [clave, setClave] = useState('');
   const [nombres, setNombres] = useState('');
   const [apellidos, setApellidos] = useState('');
-  const [carrera, setCarrera] = useState('Ingeniería de Sistemas');
+  const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState('');
 
   if (!isOpen) return null;
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
-    // Visual only: muestra mensaje indicando que el backend no está implementado
-    setError('Funcionalidad pendiente de implementación en el backend. Usa los accesos rápidos de demostración.');
-  };
-
-  // Acceso rápido con datos de demo (sin localStorage ni lógica real)
-  const handleDemoLogin = (rol) => {
-    setError('');
-    const usuario = USUARIOS_INICIALES.find(u => u.rol === rol);
-    if (usuario) {
-      onAuthExitosa(usuario);
+    setEnviando(true);
+    try {
+      const sesion = esRegistro
+        ? await api.registro({ nombres, apellidos, correo, clave })
+        : await api.login(correo, clave);
+      guardarToken(sesion.token);
+      setClave('');
+      setCorreo('');
+      setNombres('');
+      setApellidos('');
+      setEsRegistro(false);
+      onAuthExitosa(sesion.usuario);
       onClose();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setEnviando(false);
     }
   };
 
@@ -77,33 +73,6 @@ export default function AuthModal({ isOpen, onClose, onAuthExitosa }) {
           </div>
         )}
 
-        {/* Acceso Rápido Demo */}
-        <div className="demo-shortcuts-box">
-          <span className="demo-label">Accesos rápidos de demostración:</span>
-          <div className="demo-buttons-row">
-            <button 
-              type="button" 
-              className="btn-demo-role"
-              onClick={() => handleDemoLogin('ESTUDIANTE')}
-            >
-              <GraduationCap size={15} />
-              <span>Entrar como Estudiante</span>
-            </button>
-            <button 
-              type="button" 
-              className="btn-demo-role btn-demo-admin"
-              onClick={() => handleDemoLogin('ADMINISTRADOR')}
-            >
-              <ShieldCheck size={15} />
-              <span>Entrar como Administrador</span>
-            </button>
-          </div>
-        </div>
-
-        <div className="auth-divider">
-          <span>o ingresa tus credenciales</span>
-        </div>
-
         <form onSubmit={handleSubmit} className="auth-form-body">
           {esRegistro && (
             <>
@@ -130,21 +99,6 @@ export default function AuthModal({ isOpen, onClose, onAuthExitosa }) {
                     className="field-input"
                   />
                 </div>
-              </div>
-
-              <div className="form-group-field">
-                <label className="field-label">Carrera / Especialidad:</label>
-                <select 
-                  value={carrera} 
-                  onChange={e => setCarrera(e.target.value)}
-                  className="filter-select"
-                >
-                  <option value="Ingeniería de Sistemas">Ingeniería de Sistemas</option>
-                  <option value="Ingeniería Electrónica">Ingeniería Electrónica</option>
-                  <option value="Ingeniería Industrial">Ingeniería Industrial</option>
-                  <option value="Diseño Digital y Animación">Diseño Digital y Animación</option>
-                  <option value="Ciencias de la Computación">Ciencias de la Computación</option>
-                </select>
               </div>
             </>
           )}
@@ -180,7 +134,7 @@ export default function AuthModal({ isOpen, onClose, onAuthExitosa }) {
             </div>
           </div>
 
-          <button type="submit" className="btn-auth-submit">
+          <button type="submit" className="btn-auth-submit" disabled={enviando}>
             {esRegistro ? 'Completar Registro' : 'Iniciar Sesión'}
           </button>
         </form>

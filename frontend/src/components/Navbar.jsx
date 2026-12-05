@@ -17,8 +17,7 @@ export default function Navbar({
   setVistaActual, 
   usuarioActual, 
   onAbrirAuth, 
-  onCerrarSesion, 
-  onCambiarRol 
+  onCerrarSesion 
 }) {
   const esAdmin = usuarioActual?.rol === 'ADMINISTRADOR';
 
@@ -80,15 +79,6 @@ export default function Navbar({
                   {esAdmin ? 'ADMIN' : 'ESTUDIANTE'}
                 </span>
               </div>
-
-              {/* Botón rápido para alternar roles en demo */}
-              <button 
-                className="btn-switch-role" 
-                title={`Cambiar a ${esAdmin ? 'Estudiante' : 'Administrador'}`}
-                onClick={() => onCambiarRol(esAdmin ? 'ESTUDIANTE' : 'ADMINISTRADOR')}
-              >
-                Cambiar a {esAdmin ? 'Estudiante' : 'Admin'}
-              </button>
 
               <button 
                 className="btn-icon-logout" 

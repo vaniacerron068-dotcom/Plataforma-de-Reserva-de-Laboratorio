@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import './App.css';
 import Navbar from './components/Navbar';
 import HeroStats from './components/HeroStats';
@@ -8,33 +8,19 @@ import MisReservas from './components/MisReservas';
 import AdminDashboard from './components/AdminDashboard';
 import ComprobanteModal from './components/ComprobanteModal';
 import AuthModal from './components/AuthModal';
-import {
-  SEDES_INICIALES,
-  HORARIOS_INICIALES,
-  ESPACIOS_INICIALES,
-  USUARIOS_INICIALES,
-  RESERVAS_INICIALES
-} from './data/initialData';
+import { api, guardarToken } from './services/api';
 import { CheckCircle2, AlertCircle, Building2, ShieldCheck } from 'lucide-react';
 
-// =============================================================================
-// App.jsx — SOLO VISUAL (sin lógica de backend)
-// =============================================================================
-// Toda la lógica de negocio (localStorage, validaciones, CRUD) fue removida.
-// Los datos se cargan directamente de initialData.js como demo visual estática.
-// El compañero de backend implementará las rutas y servicios reales.
-// =============================================================================
-
 export default function App() {
-  // --- Estado visual de la aplicación (datos demo, sin persistencia) ---
   const [vistaActual, setVistaActual] = useState('espacios');
-  const [usuarioActual, setUsuarioActual] = useState(USUARIOS_INICIALES[0]); // Demo: inicia con estudiante
+  const [usuarioActual, setUsuarioActual] = useState(null);
 
-  // Datos de demostración (estáticos, solo para visualización)
-  const [espacios] = useState(ESPACIOS_INICIALES);
-  const [sedes] = useState(SEDES_INICIALES);
-  const [horarios] = useState(HORARIOS_INICIALES);
-  const [reservas] = useState(RESERVAS_INICIALES);
+  // Datos del servidor
+  const [espacios, setEspacios] = useState([]);
+  const [sedes, setSedes] = useState([]);
+  const [horarios, setHorarios] = useState([]);
+  const [reservas, setReservas] = useState([]);
+  const [confirmadas, setConfirmadas] = useState(0);
 
   // Estados de modales
   const [espacioParaReservar, setEspacioParaReservar] = useState(null);
@@ -46,14 +32,56 @@ export default function App() {
   // Notificación toast
   const [toast, setToast] = useState(null);
 
-  const mostrarToast = (mensaje, tipo = 'exito') => {
+  const mostrarToast = useCallback((mensaje, tipo = 'exito') => {
     setToast({ mensaje, tipo });
     setTimeout(() => {
       setToast(null);
     }, 4500);
+  }, []);
+
+  const cargarCatalogo = useCallback(async () => {
+    try {
+      const [s, h, e, est] = await Promise.all([
+        api.sedes(), api.horarios(), api.espacios(), api.estadisticas()
+      ]);
+      setSedes(s);
+      setHorarios(h);
+      setEspacios(e);
+      setConfirmadas(est.reservasConfirmadas);
+    } catch (err) {
+      mostrarToast(err.message, 'info');
+    }
+  }, [mostrarToast]);
+
+  const cargarReservas = useCallback(async () => {
+    try {
+      setReservas(await api.reservas());
+    } catch (err) {
+      if (err.status === 401) {
+        guardarToken(null);
+        setUsuarioActual(null);
+        setVistaActual('espacios');
+      }
+      mostrarToast(err.message, 'info');
+    }
+  }, [mostrarToast]);
+
+  const recargar = () => {
+    cargarCatalogo();
+    cargarReservas();
   };
 
-  // --- Handlers visuales (sin lógica de backend) ---
+  useEffect(() => {
+    cargarCatalogo();
+    if (api.haySesion()) {
+      api.yo().then(setUsuarioActual).catch(() => guardarToken(null));
+    }
+  }, [cargarCatalogo]);
+
+  useEffect(() => {
+    if (usuarioActual) cargarReservas();
+    else setReservas([]);
+  }, [usuarioActual, cargarReservas]);
 
   const handleSeleccionarEspacio = (espacio) => {
     if (!usuarioActual) {
@@ -66,34 +94,18 @@ export default function App() {
   };
 
   const handleReservaExitosa = (nuevaReserva) => {
-    // Visual only: cierra modal y muestra comprobante de demo
     setReservaModalOpen(false);
     setReservaParaComprobante(nuevaReserva);
     setComprobanteModalOpen(true);
-    mostrarToast(`¡Reserva visual de demostración! Código: ${nuevaReserva.codigoVerificacion}`, 'exito');
+    mostrarToast(`¡Reserva confirmada! Código: ${nuevaReserva.codigoVerificacion}`, 'exito');
+    recargar();
   };
 
-  // Cambiar rol de usuario (solo visual para demo)
-  const handleCambiarRol = (nuevoRol) => {
-    const usuarioCambiado = USUARIOS_INICIALES.find(u => u.rol === nuevoRol);
-    if (usuarioCambiado) {
-      setUsuarioActual(usuarioCambiado);
-      mostrarToast(`Vista cambiada a perfil: ${nuevoRol}`, 'exito');
-      if (nuevoRol === 'ADMINISTRADOR') {
-        setVistaActual('admin');
-      } else if (vistaActual === 'admin') {
-        setVistaActual('espacios');
-      }
-    }
-  };
-
-  // Cierre de sesión (solo visual)
   const handleCerrarSesion = () => {
+    guardarToken(null);
     setUsuarioActual(null);
-    if (vistaActual === 'admin' || vistaActual === 'mis-reservas') {
-      setVistaActual('espacios');
-    }
-    mostrarToast('Has cerrado sesión (demo visual).', 'info');
+    setVistaActual('espacios');
+    mostrarToast('Has cerrado sesión.', 'info');
   };
 
   // Ver comprobante digital
@@ -120,7 +132,6 @@ export default function App() {
         usuarioActual={usuarioActual}
         onAbrirAuth={() => setAuthModalOpen(true)}
         onCerrarSesion={handleCerrarSesion}
-        onCambiarRol={handleCambiarRol}
       />
 
       {/* Contenido Dinámico Principal */}
@@ -129,7 +140,7 @@ export default function App() {
           <>
             <HeroStats 
               espacios={espacios}
-              reservas={reservas}
+              confirmadas={confirmadas}
               sedes={sedes}
               onExplorarClick={() => {
                 const el = document.getElementById('catalogo-espacios');
@@ -149,7 +160,7 @@ export default function App() {
             reservas={reservas}
             usuarioActual={usuarioActual}
             onVerComprobante={handleVerComprobante}
-            onActualizarLista={() => mostrarToast('Actualización pendiente de backend.', 'info')}
+            onActualizarLista={recargar}
             onIrExplorar={() => setVistaActual('espacios')}
           />
         )}
@@ -159,7 +170,7 @@ export default function App() {
             espacios={espacios}
             reservas={reservas}
             sedes={sedes}
-            onActualizarDatos={() => mostrarToast('Actualización pendiente de backend.', 'info')}
+            onActualizarDatos={recargar}
           />
         )}
       </main>

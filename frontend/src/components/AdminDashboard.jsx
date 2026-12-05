@@ -16,14 +16,7 @@ import {
   ShieldCheck,
   FileSpreadsheet
 } from 'lucide-react';
-
-// =============================================================================
-// AdminDashboard.jsx — SOLO VISUAL (sin lógica de backend)
-// =============================================================================
-// El panel de administración se renderiza completo visualmente.
-// Las acciones (cambiar estado, crear espacio, gestionar reservas) solo
-// muestran mensajes indicando que el backend debe implementar la funcionalidad.
-// =============================================================================
+import { api } from '../services/api';
 
 export default function AdminDashboard({ 
   espacios, 
@@ -42,34 +35,54 @@ export default function AdminDashboard({
   const [nuevoTipo, setNuevoTipo] = useState('LABORATORIO');
   const [nuevaCapacidad, setNuevaCapacidad] = useState('30');
   const [nuevaDescripcion, setNuevaDescripcion] = useState('');
-  const [nuevoEquipamiento, setNuevoEquipamiento] = useState('PCs Core i7, Proyector Láser, Pizarra Smart, Conexión Wi-Fi');
+  const [nuevoEquipamiento, setNuevoEquipamiento] = useState('PCs, Proyector, Pizarra, Wi-Fi');
   const [mensajeAdmin, setMensajeAdmin] = useState(null);
 
-  // KPIs (calculados desde datos de demo)
+  // KPIs
   const totalEspacios = espacios.length;
   const espaciosDisponibles = espacios.filter(e => e.estado === 'DISPONIBLE').length;
   const espaciosMantenimiento = espacios.filter(e => e.estado === 'MANTENIMIENTO').length;
   const totalReservas = reservas.length;
   const reservasConfirmadas = reservas.filter(r => r.estado === 'CONFIRMADA').length;
 
-  // Acciones visuales (sin lógica real)
-  const handleToggleEstadoEspacio = (espacio) => {
-    setMensajeAdmin(`Acción pendiente de backend: cambiar estado de "${espacio.nombre}".`);
+  // Ejecuta una acción del servidor y muestra el resultado
+  const ejecutar = async (accion, exito) => {
+    try {
+      await accion();
+      setMensajeAdmin(exito);
+      onActualizarDatos();
+    } catch (err) {
+      setMensajeAdmin(err.message);
+    }
     setTimeout(() => setMensajeAdmin(null), 3500);
+  };
+
+  const handleToggleEstadoEspacio = (espacio) => {
+    const nuevo = espacio.estado === 'DISPONIBLE' ? 'MANTENIMIENTO' : 'DISPONIBLE';
+    ejecutar(() => api.estadoEspacio(espacio.idEspacio, nuevo),
+      `"${espacio.nombre}" ahora está en estado ${nuevo}.`);
   };
 
   const handleCrearEspacio = (e) => {
     e.preventDefault();
     setModalNuevoEspacio(false);
-    setNuevoNombre('');
-    setNuevaDescripcion('');
-    setMensajeAdmin('Acción pendiente de backend: registrar nuevo espacio.');
-    setTimeout(() => setMensajeAdmin(null), 3500);
+    ejecutar(async () => {
+      await api.crearEspacio({
+        nombre: nuevoNombre,
+        idSede: Number(nuevoIdSede),
+        tipo: nuevoTipo,
+        capacidad: Number(nuevaCapacidad),
+        descripcion: nuevaDescripcion,
+        equipamiento: nuevoEquipamiento
+      });
+      setNuevoNombre('');
+      setNuevaDescripcion('');
+    }, 'Espacio registrado.');
   };
 
   const handleCambiarEstadoReserva = (idReserva, nuevoEstado) => {
-    setMensajeAdmin(`Acción pendiente de backend: cambiar reserva a estado ${nuevoEstado}.`);
-    setTimeout(() => setMensajeAdmin(null), 3500);
+    ejecutar(() => api.estadoReserva(idReserva, nuevoEstado),
+      `Reserva actualizada a ${nuevoEstado}.`);
   };
 
   // Filtrado visual de reservas
@@ -358,6 +371,7 @@ export default function AdminDashboard({
                 <input 
                   type="text" 
                   placeholder="ej. Laboratorio de Inteligencia Artificial 304"
+                  maxLength={100}
                   value={nuevoNombre}
                   onChange={e => setNuevoNombre(e.target.value)}
                   required
@@ -410,6 +424,7 @@ export default function AdminDashboard({
                 <textarea 
                   rows={2}
                   placeholder="Descripción técnica y fines académicos del ambiente..."
+                  maxLength={255}
                   value={nuevaDescripcion}
                   onChange={e => setNuevaDescripcion(e.target.value)}
                   required

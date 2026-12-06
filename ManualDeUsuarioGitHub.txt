@@ -1,0 +1,30 @@
+//En este manual de usuario se detallan todas las consideraciones para quienes quieran probar o implementar nuestro software
+
+//Requisitos previos
+1- Tener una cuenta de GitHub con acceso al repositorio Plataforma-de-Reserva-de-Laboratorio
+2- Tener instalado Git
+3- Tener instalado Docker Desktop (opcion recomendada para probar todo el sistema)
+4- Para trabajar sin Docker: Java 17, Maven 3.9, Node.js 22 y MySQL Community Server 8
+5- Contar con las claves del proyecto, entregadas por el lider del equipo por un medio privado (nunca por el repositorio ni por el chat del grupo)
+
+//Pasos para probar el sistema
+1- Clonar el repositorio: git clone https://github.com/vaniacerron068-dotcom/Plataforma-de-Reserva-de-Laboratorio.git
+2- Copiar el archivo .env.example como .env y cambiar TODOS los valores (claves de MySQL, TOKEN_SECRET de 32 caracteres como minimo, correo y clave del administrador)
+3- Ejecutar: docker compose up -d --build
+4- Abrir http://localhost:8080 e iniciar sesion con el administrador definido en el archivo .env
+5- Los estudiantes se registran desde la propia pagina
+6- Para detener el sistema: docker compose down (agregar -v para borrar tambien los datos)
+7- La guia completa de instalacion, API y despliegue esta en el archivo DESPLIEGUE.md
+
+//Flujo de trabajo en GitHub
+1- Cada actividad es un Issue del tablero de GitHub Projects y se trabaja en su propia rama (feature/issue-N)
+2- Los cambios se integran mediante Pull Request, revisado por otro integrante antes de fusionarse
+3- La ultima version estable del software siempre sera subida a la rama main
+4- Nunca se hace push directo a main
+
+//Notas importantes
+1- Cada vez que se haga un push o un Pull Request, los flujos de CI se van a ejecutar (compilan el backend, validan el frontend y prueban la API con MySQL real)
+2- Cada push a main ejecuta el flujo de CD: publica el frontend en GitHub Pages y sube la imagen del sistema a Docker Hub
+3- Para publicar en Docker Hub se deben crear en GitHub (Settings > Secrets and variables > Actions) los secretos DOCKERHUB_USERNAME y DOCKERHUB_TOKEN
+4- Si el sistema se despliega en Azure, el servidor MySQL solo acepta conexiones desde las direcciones IP autorizadas. Para conectarse desde una PC propia se debe solicitar al administrador del servidor que agregue su IP publica en las reglas de firewall
+5- Las credenciales (servidor, usuario y contrasena de la base de datos) NO se escriben en este manual ni en el codigo. Se guardan solo en el archivo .env (ignorado por Git) o en los secretos de GitHub y de Azure
